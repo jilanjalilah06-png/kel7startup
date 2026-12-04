@@ -1,0 +1,13 @@
+@extends('layouts.reloop')
+@section('title', 'Penawaran Saya — Reloop')
+@section('content')
+<div class="container py-4" style="max-width:1050px">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><span class="badge rounded-pill text-bg-success mb-2">NEGO DENGAN SANTAI</span><h1 class="fw-bold mb-1">Penawaran saya</h1><p class="text-secondary mb-0">Pantau tawaran harga yang kamu kirim ke penjual.</p></div><a href="{{ route('home') }}#product-list" class="btn btn-outline-success rounded-pill">Cari barang lagi</a></div>
+    @forelse($offers as $offer)
+        <div class="card border-0 shadow-sm rounded-4 mb-3"><div class="card-body p-3 p-md-4"><div class="row align-items-center g-3"><div class="col-auto"><img src="{{ $offer->product?->foto ? asset('storage/'.$offer->product->foto) : 'https://placehold.co/100x100/f1f5e9/48634a?text=Item' }}" alt="" class="rounded-3" style="width:82px;height:82px;object-fit:cover"></div><div class="col"><div class="fw-bold">{{ $offer->product?->nama ?? 'Produk dihapus' }}</div><div class="small text-secondary">Penjual: {{ $offer->seller?->sellerProfile?->nama_toko ?? $offer->seller?->name ?? '—' }} · Qty {{ $offer->qty }}</div><div class="mt-2">Tawaran kamu: <strong class="text-success">Rp{{ number_format($offer->harga_tawar,0,',','.') }}</strong> <span class="text-secondary small">/ harga awal Rp{{ number_format($offer->product?->harga ?? 0,0,',','.') }}</span></div></div><div class="col-md-auto"><span class="badge rounded-pill {{ $offer->status==='diterima'?'text-bg-success':($offer->status==='ditolak'?'text-bg-danger':($offer->status==='menunggu'?'text-bg-warning':'text-bg-secondary')) }}">{{ ucfirst($offer->status) }}</span>@if($offer->status==='menunggu')<form method="POST" action="{{ route('pembeli.penawaran.cancel',$offer) }}" class="mt-2">@csrf<button class="btn btn-sm btn-outline-secondary">Batalkan</button></form>@elseif($offer->status==='diterima' && $offer->product && $offer->product->stok >= $offer->qty)<a class="btn btn-sm btn-success mt-2" href="{{ route('pembeli.checkout', ['product' => $offer->product, 'offer_id' => $offer->id]) }}">Checkout harga disepakati</a>@endif</div></div>@if($offer->pesan)<p class="small text-secondary mt-3 mb-0">Pesan: {{ $offer->pesan }}</p>@endif</div></div>
+    @empty
+        <div class="text-center bg-white border rounded-4 p-5"><div class="fs-1">🤝</div><h5 class="fw-bold mt-2">Belum ada penawaran</h5><p class="text-secondary">Kalau harga belum cocok, kamu bisa ajukan harga ke penjual dari halaman detail barang.</p><a href="{{ route('home') }}#product-list" class="btn btn-success rounded-pill">Jelajahi barang</a></div>
+    @endforelse
+    <div class="mt-3">{{ $offers->links() }}</div>
+</div>
+@endsection
