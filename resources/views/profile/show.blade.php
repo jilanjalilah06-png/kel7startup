@@ -19,7 +19,9 @@
                 </label>
                 <input class="profile-photo-input" id="profile-photo" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required>
                 @error('profile_photo')<small class="profile-photo-error">{{ $message }}</small>@enderror
-                <button class="profile-photo-submit" type="submit">Ubah foto</button>
+                <button class="profile-photo-submit" type="submit" aria-label="Simpan foto profil" title="Simpan foto profil">
+                    <span aria-hidden="true">✓</span>
+                </button>
             </form>
 
             <div class="profile-hero-details">
@@ -31,14 +33,24 @@
 
             <nav class="profile-hero-actions" aria-label="Pintasan akun">
                 @if ($user->role === 'pembeli')
-                    <a href="{{ route('pembeli.pesanan') }}" aria-label="Keranjang dan pesanan" title="Pesanan">▣</a>
+                    <a href="{{ route('pembeli.pesanan') }}" aria-label="Pesanan" title="Pesanan">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M8 6h12v14H5V6h3Zm0 0V3h10v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9 11h7M9 15h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </a>
                 @elseif ($user->role === 'penjual')
                     <a href="{{ route('penjual.dashboard') }}" aria-label="Dashboard seller" title="Dashboard seller">▦</a>
                 @else
                     <a href="{{ route('admin.dashboard') }}" aria-label="Dashboard admin" title="Dashboard admin">▦</a>
                 @endif
                 @if (in_array($user->role, ['pembeli', 'penjual'], true))
-                    <a href="{{ route('chats.index', absolute: false) }}" aria-label="Chat" title="Chat">☏</a>
+                    <a href="{{ route('chats.index', absolute: false) }}" aria-label="Pesan" title="Pesan">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.1 0-2.2-.24-3.15-.69L4 20l1.69-4.1A7.48 7.48 0 1 1 20 11.5Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                        </svg>
+                    </a>
                 @endif
             </nav>
         </section>

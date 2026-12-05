@@ -7,7 +7,10 @@
         $otherUser = $conversation->buyer_id === $user->id ? $conversation->seller : $conversation->buyer;
     @endphp
     <div class="chat-page chat-thread-page" id="top">
-        <a class="chat-back-link" href="{{ route('chats.index', absolute: false) }}">← Riwayat chat</a>
+        <a class="chat-back-link" href="{{ route('chats.index', absolute: false) }}">
+            <span class="chat-back-icon" aria-hidden="true">←</span>
+            <span>Riwayat chat</span>
+        </a>
         <section class="chat-thread">
             <header class="chat-thread-header">
                 <span class="conversation-avatar" aria-hidden="true">{{ mb_substr($otherUser->sellerProfile?->nama_toko ?? $otherUser->name, 0, 1) }}</span>

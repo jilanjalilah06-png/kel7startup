@@ -75,6 +75,11 @@
                             <span>{{ $selectedUser->orders_count ?? 0 }} transaksi</span>
                             <span>{{ $reportCount }} laporan terkait</span>
                         </div>
+
+                        <div class="admin-user-stats">
+                            <span>Saldo tersedia: Rp{{ number_format($selectedUser->wallet?->saldo_available ?? 0, 0, ',', '.') }}</span>
+                            <span>Saldo tertahan: Rp{{ number_format($selectedUser->wallet?->saldo_pending ?? 0, 0, ',', '.') }}</span>
+                        </div>
                     </section>
 
                     <section>

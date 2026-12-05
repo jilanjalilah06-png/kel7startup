@@ -24,23 +24,18 @@
             </div>
         </section>
 
-        @if ($searchTerm === '')
-            <section class="marketplace-section trending-products-section" aria-labelledby="trending-products-title">
-                <div class="marketplace-section-heading">
-                    <div>
-                        <p class="marketplace-kicker">PILIHAN BUATMU 🔥</p>
-                        <h2 id="trending-products-title">Barang trending</h2>
+        <section class="marketplace-section trending-products-section" aria-label="Barang trending dan promo minggu ini">
+            <div class="trending-showcase-card">
+                @if ($searchTerm === '')
+                    <div class="marketplace-section-heading">
+                        <div>
+                            <p class="marketplace-kicker">PILIHAN BUATMU 🔥</p>
+                            <h2 id="trending-products-title">Barang trending</h2>
+                        </div>
+                        <a href="#product-list">Lihat semua <span aria-hidden="true">→</span></a>
                     </div>
-                    <a href="#product-list">Lihat semua <span aria-hidden="true">→</span></a>
-                </div>
-                @if ($trendingProducts->isEmpty())
-                    <div class="budget-note">
-                        <span aria-hidden="true">✦</span>
-                        <p>Produk pilihan akan tampil di sini setelah ada barang yang disetujui.</p>
-                    </div>
-                @else
-                    <div class="trending-product-grid">
-                        @foreach ($trendingProducts as $product)
+                    <div class="trending-category-strip" role="list" aria-label="Foto barang trending berdasarkan kategori">
+                        @forelse ($trendingProducts->unique('kategori') as $product)
                             @php
                                 $categoryIcon = match ($product->kategori) {
                                     'Elektronik' => '🌀',
@@ -51,47 +46,49 @@
                                     default => '🪑',
                                 };
                             @endphp
-                            <article class="market-product-card" data-product-card data-category="{{ $product->kategori }}" data-product-id="{{ $product->id }}" data-product-price="{{ $product->harga }}">
-                                <a class="market-product-art" href="{{ route('produk.show', $product) }}" aria-label="Lihat {{ $product->nama }}">
-                                    @if ($product->foto)
-                                        <img src="{{ asset('storage/'.$product->foto) }}" alt="{{ $product->nama }}" loading="lazy">
-                                    @else
-                                        <span class="market-product-emoji" aria-hidden="true">{{ $categoryIcon }}</span>
-                                    @endif
-                                    <span class="market-product-tag">Trending</span>
-                                </a>
-                                <button class="market-favorite-button" type="button" aria-label="Simpan ke wishlist" aria-pressed="false" data-favorite>♡</button>
-                                <div class="market-product-info">
-                                    <span class="market-product-category">{{ $product->kategori }}</span>
-                                    <a class="market-product-name" href="{{ route('produk.show', $product) }}" data-product-search-text>{{ $product->nama }}</a>
-                                    <strong>Rp{{ number_format($product->harga, 0, ',', '.') }}</strong>
-                                    @include('produk.partials.seller-rating', ['seller' => $product->seller])
-                                    <div class="market-product-meta">
-                                        <span>⌖ {{ $product->seller->sellerProfile?->nama_toko ?? 'Penjual Reloop' }}</span>
-                                        <span>{{ $product->stok }} tersedia</span>
-                                    </div>
+                            <article class="trending-category-card" role="listitem">
+                                <div class="trending-category-photo">
+                                    <span class="trending-category-placeholder-icon" aria-hidden="true">{{ $categoryIcon }}</span>
+                                    <span class="trending-category-placeholder-label">Foto menyusul</span>
                                 </div>
-                                @include('produk.partials.card-actions', ['product' => $product])
+                                <span class="trending-category-name">{{ $product->kategori }}</span>
                             </article>
-                        @endforeach
+                        @empty
+                            @foreach ([
+                                ['name' => 'Furniture', 'icon' => '🪑'],
+                                ['name' => 'Elektronik', 'icon' => '🌀'],
+                                ['name' => 'Fashion', 'icon' => '🧥'],
+                                ['name' => 'Rumah Tangga', 'icon' => '🫙'],
+                                ['name' => 'Perawatan', 'icon' => '🧼'],
+                                ['name' => 'Stationery', 'icon' => '📓'],
+                            ] as $category)
+                                <article class="trending-category-card" role="listitem">
+                                    <div class="trending-category-photo">
+                                        <span class="trending-category-placeholder-icon" aria-hidden="true">{{ $category['icon'] }}</span>
+                                        <span class="trending-category-placeholder-label">Foto menyusul</span>
+                                    </div>
+                                    <span class="trending-category-name">{{ $category['name'] }}</span>
+                                </article>
+                            @endforeach
+                        @endforelse
                     </div>
                 @endif
-            </section>
-        @endif
 
-        <section class="promo-banner" aria-label="Promo minggu ini">
-            <div class="promo-copy">
-                <span class="promo-label">PROMO MINGGU INI</span>
-                <h2>Upgrade kamar,<br>tanpa bikin dompet ambyar</h2>
-                <p>Barang bagus nggak harus baru.</p>
-                <a href="#product-list">Cek koleksinya <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="promo-illustration" aria-hidden="true">
-                <span class="promo-star">✦</span>
-                <span class="promo-chair-back"></span>
-                <span class="promo-chair-seat"></span>
-                <span class="promo-chair-leg promo-chair-leg-left"></span>
-                <span class="promo-chair-leg promo-chair-leg-right"></span>
+                <section class="promo-banner {{ $searchTerm === '' ? 'trending-showcase-promo' : '' }}" aria-label="Promo minggu ini">
+                    <div class="promo-copy">
+                        <span class="promo-label">PROMO MINGGU INI</span>
+                        <h2>Upgrade kamar,<br>tanpa bikin dompet ambyar</h2>
+                        <p>Barang bagus nggak harus baru.</p>
+                        <a href="#product-list">Cek koleksinya <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="promo-illustration" aria-hidden="true">
+                        <span class="promo-star">✦</span>
+                        <span class="promo-chair-back"></span>
+                        <span class="promo-chair-seat"></span>
+                        <span class="promo-chair-leg promo-chair-leg-left"></span>
+                        <span class="promo-chair-leg promo-chair-leg-right"></span>
+                    </div>
+                </section>
             </div>
         </section>
 
@@ -150,7 +147,8 @@
                         <article class="market-product-card" data-product-card data-category="{{ $product->kategori }}" data-product-id="{{ $product->id }}" data-product-price="{{ $product->harga }}">
                             <a class="market-product-art" href="{{ route('produk.show', $product) }}" aria-label="Lihat {{ $product->nama }}">
                                 @if ($product->foto)
-                                    <img src="{{ asset('storage/'.$product->foto) }}" alt="{{ $product->nama }}" loading="lazy">
+                                    <img src="{{ asset('storage/'.$product->foto) }}" alt="{{ $product->nama }}" loading="lazy" data-product-image>
+                                    <span class="market-product-emoji market-product-image-fallback" data-product-image-fallback hidden aria-hidden="true">{{ $categoryIcon }}</span>
                                 @else
                                     <span class="market-product-emoji" aria-hidden="true">{{ $categoryIcon }}</span>
                                 @endif
@@ -204,7 +202,8 @@
                         <article class="market-product-card" data-product-card data-category="{{ $product->kategori }}" data-product-id="{{ $product->id }}" data-product-price="{{ $product->harga }}">
                             <a class="market-product-art" href="{{ route('produk.show', $product) }}" aria-label="Lihat {{ $product->nama }}">
                                 @if ($product->foto)
-                                    <img src="{{ asset('storage/'.$product->foto) }}" alt="{{ $product->nama }}" loading="lazy">
+                                    <img src="{{ asset('storage/'.$product->foto) }}" alt="{{ $product->nama }}" loading="lazy" data-product-image>
+                                    <span class="market-product-emoji market-product-image-fallback" data-product-image-fallback hidden aria-hidden="true">{{ $categoryIcon }}</span>
                                 @else
                                     <span class="market-product-emoji" aria-hidden="true">{{ $categoryIcon }}</span>
                                 @endif

@@ -15,13 +15,10 @@
     <title>@yield('title', 'Reloop — Marketplace preloved')</title>
 </head>
 <body class="reloop-app {{ request()->routeIs('produk.show') ? 'product-detail-mobile' : '' }}">
-    <header class="site-header">
+    <header class="site-header {{ auth()->check() && !request()->routeIs('landing') ? 'marketplace-site-header' : '' }}">
         <a class="brand" href="{{ auth()->check() ? route('home') : (request()->routeIs('landing') ? route('login') : route('landing')) }}" aria-label="Reloop, ke beranda">
             <span class="brand-mark" aria-hidden="true">↻</span>
             <span>RELO<span>O</span>P</span>
-            @unless (request()->routeIs('landing'))
-                <small>MARKETPLACE</small>
-            @endunless
         </a>
         @if (request()->routeIs('landing'))
             <div class="landing-header-actions">
@@ -34,63 +31,124 @@
                 @endguest
             </div>
         @else
-            <div class="header-search-wrap" id="discovery">
-                <form class="header-search" method="GET" action="{{ route('home') }}" role="search">
-                    <label class="sr-only" for="header-product-search">Cari produk</label>
-                    <span aria-hidden="true">⌕</span>
-                    <input id="header-product-search" type="search" name="q" value="{{ request()->routeIs('home') ? request('q') : '' }}" placeholder="Cari barang preloved..." autocomplete="off" data-product-search>
-                    <button type="button" class="header-search-clear" aria-label="Reset pencarian dan filter" data-clear-filter>×</button>
-                    <button type="submit">Cari</button>
-                </form>
-                <section class="search-discovery" data-search-discovery hidden aria-label="Pencarian populer">
-                    <div class="search-discovery-group">
-                        <p>RIWAYATMU</p>
-                        <div class="search-chips" data-search-history>
-                            <span data-search-history-empty>Riwayat pencarian akan muncul di sini.</span>
+            @if (request()->routeIs('home'))
+                <div class="header-search-wrap" id="discovery">
+                    <form class="header-search" method="GET" action="{{ route('home') }}" role="search">
+                        <label class="sr-only" for="header-product-search">Cari produk</label>
+                        <span aria-hidden="true">⌕</span>
+                        <input id="header-product-search" type="search" name="q" value="{{ request()->routeIs('home') ? request('q') : '' }}" placeholder="Cari barang preloved..." autocomplete="off" data-product-search>
+                        <button type="button" class="header-search-clear" aria-label="Reset pencarian dan filter" data-clear-filter>×</button>
+                        <button type="submit">Cari</button>
+                    </form>
+                    <section class="search-discovery" data-search-discovery hidden aria-label="Pencarian populer">
+                        <div class="search-discovery-group">
+                            <p>RIWAYATMU</p>
+                            <div class="search-chips" data-search-history>
+                                <span data-search-history-empty>Riwayat pencarian akan muncul di sini.</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="trending-searches">
-                        <div class="trending-heading"><strong>SEDANG TRENDING 🔥</strong><span aria-hidden="true">+</span></div>
-                        <button type="button" data-search-suggestion="meja lipat"><span>1</span> meja lipat <small>Coba cari</small></button>
-                        <button type="button" data-search-suggestion="baju thrift"><span>2</span> baju thrift <small>Coba cari</small></button>
-                        <button type="button" data-search-suggestion="kandang kucing"><span>3</span> kandang kucing <small>Coba cari</small></button>
-                        <button type="button" data-search-suggestion="rice cooker mini"><span>4</span> rice cooker mini <small>Coba cari</small></button>
-                    </div>
-                </section>
-            </div>
-            <div class="header-actions">
-                @auth
-                    @if (in_array(auth()->user()->role, ['pembeli', 'penjual'], true))
-                        <div class="header-cart" data-header-cart data-user-id="{{ auth()->id() }}">
-                            <button class="header-cart-toggle" type="button" aria-label="Keranjang belanja, 0 barang" aria-expanded="false" aria-controls="header-cart-panel" data-cart-toggle>
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20.5 8H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.3" fill="currentColor"/><circle cx="18" cy="20" r="1.3" fill="currentColor"/></svg>
-                                <span class="cart-count" data-cart-count hidden>0</span>
-                            </button>
-                            <section class="header-cart-panel" id="header-cart-panel" data-cart-panel hidden aria-label="Keranjang belanja">
-                                <div class="cart-panel-heading"><strong>Keranjang kamu</strong><span data-cart-total-label>0 barang</span></div>
-                                <div class="cart-panel-items" data-cart-items></div>
-                                <p class="cart-empty-message" data-cart-empty>Keranjangmu masih kosong.</p>
-                                <div class="cart-panel-footer" data-cart-footer hidden><span>Subtotal <strong data-cart-subtotal>Rp0</strong></span></div>
-                            </section>
+                        <div class="trending-searches">
+                            <div class="trending-heading"><strong>SEDANG TRENDING 🔥</strong><span aria-hidden="true">+</span></div>
+                            <button type="button" data-search-suggestion="meja lipat"><span>1</span> meja lipat <small>Coba cari</small></button>
+                            <button type="button" data-search-suggestion="baju thrift"><span>2</span> baju thrift <small>Coba cari</small></button>
+                            <button type="button" data-search-suggestion="kandang kucing"><span>3</span> kandang kucing <small>Coba cari</small></button>
+                            <button type="button" data-search-suggestion="rice cooker mini"><span>4</span> rice cooker mini <small>Coba cari</small></button>
                         </div>
-                    @endif
-                @endauth
-                <div class="header-notifications">
-                    <button class="header-notification-toggle" type="button" aria-label="Notifikasi" aria-expanded="false" aria-controls="notification-panel" data-notification-toggle>
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
-                    <section class="notification-panel" id="notification-panel" data-notification-panel hidden aria-label="Notifikasi">
-                        <strong>Notifikasi</strong>
-                        <p>Belum ada notifikasi. Aktivitas terbaru akan muncul di sini.</p>
                     </section>
                 </div>
+            @endif
+            <div class="header-actions">
+                @include('layouts.partials.header-cart')
+                @include('layouts.partials.header-notifications')
             </div>
         @endif
     </header>
 
-    <main>
-        @yield('content')
-    </main>
+    @if (auth()->check() && !request()->routeIs('landing'))
+        <div class="marketplace-app-shell">
+            <aside class="marketplace-sidebar" aria-label="Navigasi marketplace">
+                <div class="marketplace-sidebar-heading">
+                    <span>NAVIGASI</span>
+                    <strong>Menu utama</strong>
+                </div>
+                <nav class="marketplace-sidebar-nav">
+                    <a class="marketplace-sidebar-link @if (request()->routeIs('home')) is-active @endif"
+                        href="{{ route('home') }}"
+                        aria-label="Beranda"
+                        @if (request()->routeIs('home')) aria-current="page" @endif>
+                        <span aria-hidden="true">⌂</span>
+                        <strong>Beranda</strong>
+                    </a>
+                    @if (in_array(auth()->user()->role, ['pembeli', 'penjual'], true))
+                        <a class="marketplace-sidebar-link @if (request()->routeIs('chats.*')) is-active @endif"
+                            href="{{ route('chats.index', absolute: false) }}"
+                            aria-label="Pesan"
+                            @if (request()->routeIs('chats.*')) aria-current="page" @endif>
+                            <span aria-hidden="true">✉</span>
+                            <strong>Pesan</strong>
+                        </a>
+                        @if (auth()->user()->role === 'penjual')
+                            <a class="marketplace-sidebar-link marketplace-sidebar-link-action @if (request()->routeIs('penjual.products.create')) is-active @endif"
+                                href="{{ route('penjual.products.create') }}"
+                                aria-label="Tambah produk"
+                                @if (request()->routeIs('penjual.products.create')) aria-current="page" @endif>
+                                <span aria-hidden="true">+</span>
+                                <strong>Tambah produk</strong>
+                            </a>
+                        @else
+                            <a class="marketplace-sidebar-link marketplace-sidebar-link-action @if (request()->routeIs('pembeli.jadipenjual')) is-active @endif"
+                                href="{{ route('pembeli.jadipenjual') }}"
+                                aria-label="Bergabung menjadi penjual"
+                                @if (request()->routeIs('pembeli.jadipenjual')) aria-current="page" @endif>
+                                <span aria-hidden="true">+</span>
+                                <strong>Jadi penjual</strong>
+                            </a>
+                        @endif
+                    @else
+                        <a class="marketplace-sidebar-link @if (request()->routeIs('admin.dashboard')) is-active @endif"
+                            href="{{ route('admin.dashboard') }}"
+                            aria-label="Dashboard admin"
+                            @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>
+                            <span aria-hidden="true">▦</span>
+                            <strong>Admin console</strong>
+                        </a>
+                    @endif
+                    <a class="marketplace-sidebar-link @if (request()->routeIs('assistant.*')) is-active @endif"
+                        href="{{ route('assistant.index') }}"
+                        aria-label="Assistant"
+                        @if (request()->routeIs('assistant.*')) aria-current="page" @endif>
+                        <span aria-hidden="true">✦</span>
+                        <strong>Assistant</strong>
+                    </a>
+                    <a class="marketplace-sidebar-link @if (request()->routeIs('profile')) is-active @endif"
+                        href="{{ route('profile') }}"
+                        aria-label="Akun"
+                        @if (request()->routeIs('profile')) aria-current="page" @endif>
+                        <span aria-hidden="true">♙</span>
+                        <strong>Akun</strong>
+                    </a>
+                </nav>
+                <form class="marketplace-sidebar-footer" method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="marketplace-sidebar-logout" type="submit" aria-label="Logout">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M13 4h6v16h-6" />
+                            <path d="M14 12H3" />
+                            <path d="m7 8-4 4 4 4" />
+                        </svg>
+                        <small>Logout</small>
+                    </button>
+                </form>
+            </aside>
+            <main class="marketplace-main">
+                @yield('content')
+            </main>
+        </div>
+    @else
+        <main>
+            @yield('content')
+        </main>
+    @endif
 
     @auth
         <nav class="mobile-tabbar" aria-label="Navigasi aplikasi">

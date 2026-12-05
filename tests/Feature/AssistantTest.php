@@ -17,7 +17,7 @@ class AssistantTest extends TestCase
         $this->get(route('assistant.index'))
             ->assertOk()
             ->assertSee('Reloop Assistant')
-            ->assertSee('Tulis pertanyaan')
+            ->assertSee('Tulis pesan untuk Reloop Assistant')
             ->assertSee('Assistant')
             ->assertSee(route('assistant.respond'), false);
     }

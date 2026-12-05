@@ -20,6 +20,7 @@ class ChatController extends Controller
 
         $hiddenColumn = $user->role === 'pembeli' ? 'hidden_by_buyer_at' : 'hidden_by_seller_at';
         $showHidden = $request->boolean('hidden');
+        $searchTerm = $request->string('q')->trim()->toString();
 
         $conversations = Conversation::query()
             ->with(['product', 'buyer.sellerProfile', 'seller.sellerProfile', 'latestMessage.sender'])
@@ -29,10 +30,15 @@ class ChatController extends Controller
             })
             ->when($showHidden, fn (Builder $query) => $query->whereNotNull($hiddenColumn))
             ->when(! $showHidden, fn (Builder $query) => $query->whereNull($hiddenColumn))
+            ->when($searchTerm !== '', function (Builder $query) use ($searchTerm): void {
+                $query->whereHas('messages', static function (Builder $messages) use ($searchTerm): void {
+                    $messages->where('body', 'like', '%'.$searchTerm.'%');
+                });
+            })
             ->orderByDesc('updated_at')
             ->get();
 
-        return view('chats.index', compact('conversations', 'user', 'showHidden'));
+        return view('chats.index', compact('conversations', 'user', 'showHidden', 'searchTerm'));
     }
 
     public function show(Request $request, Conversation $conversation): View

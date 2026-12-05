@@ -69,19 +69,13 @@ class HomeController extends Controller
     public function landing(): View
     {
         $trendingProducts = Product::query()
-            ->with([
-                'seller' => static function (BelongsTo $seller): void {
-                    $seller->getQuery()
-                        ->with('sellerProfile')
-                        ->withAvg('sellerRatings', 'rating')
-                        ->withCount('sellerRatings');
-                },
-            ])
             ->where('is_active', true)
             ->where('approval_status', 'approved')
             ->latest()
-            ->take(4)
-            ->get();
+            ->get(['id', 'kategori', 'nama', 'foto'])
+            ->unique('kategori')
+            ->take(8)
+            ->values();
 
         return view('landing', compact('trendingProducts'));
     }

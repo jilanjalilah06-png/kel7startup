@@ -69,6 +69,61 @@ class ChatFeatureTest extends TestCase
             ->assertSee($buyer->name);
     }
 
+    public function test_chat_search_matches_message_bodies_including_older_messages_only(): void
+    {
+        $buyer = User::factory()->create(['role' => 'pembeli']);
+        $seller = User::factory()->create(['role' => 'penjual']);
+        $matchingProduct = Product::create([
+            'seller_id' => $seller->id,
+            'nama' => 'Kursi kayu',
+            'harga' => 50000,
+            'stok' => 1,
+            'berat' => 2000,
+            'is_active' => true,
+        ]);
+        $matchingConversation = Conversation::query()->create([
+            'product_id' => $matchingProduct->id,
+            'buyer_id' => $buyer->id,
+            'seller_id' => $seller->id,
+        ]);
+        $matchingConversation->messages()->create([
+            'sender_id' => $buyer->id,
+            'body' => 'Tolong simpan kode bunga-ungu.',
+        ]);
+        $matchingConversation->messages()->create([
+            'sender_id' => $seller->id,
+            'body' => 'Baik, saya cek stoknya.',
+        ]);
+
+        $unmatchedProduct = Product::create([
+            'seller_id' => $seller->id,
+            'nama' => 'Meja rotan',
+            'harga' => 75000,
+            'stok' => 1,
+            'berat' => 2500,
+            'is_active' => true,
+        ]);
+        $unmatchedConversation = Conversation::query()->create([
+            'product_id' => $unmatchedProduct->id,
+            'buyer_id' => $buyer->id,
+            'seller_id' => $seller->id,
+        ]);
+        $unmatchedConversation->messages()->create([
+            'sender_id' => $seller->id,
+            'body' => 'Pesan lain.',
+        ]);
+
+        $this->actingAs($buyer)
+            ->get(route('chats.index', ['q' => 'bunga-ungu']))
+            ->assertOk()
+            ->assertSee(route('chats.show', $matchingConversation, absolute: false), false)
+            ->assertDontSee(route('chats.show', $unmatchedConversation, absolute: false), false);
+
+        $this->actingAs($buyer)
+            ->get(route('chats.index', ['q' => 'Kursi kayu']))
+            ->assertSee('Pesan tidak ditemukan');
+    }
+
     public function test_unverified_buyer_can_open_profile_and_start_a_product_chat(): void
     {
         $buyer = User::factory()->unverified()->create(['role' => 'pembeli']);

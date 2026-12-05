@@ -37,11 +37,16 @@ Route::post('/assistant/respond', [AssistantController::class, 'respond'])
     ->middleware('throttle:assistant')
     ->name('assistant.respond');
 Route::view('/pilih-lokasi', 'lokasi.pilih');
+Route::view('/notifikasi', 'notifications.index')->name('notifications.index');
 
 Route::middleware('auth')->group(function () {
     Route::get('/marketplace', [HomeController::class, 'index'])->name('home');
     Route::get('/produk/{product}', [HomeController::class, 'show'])->name('produk.show');
 });
+
+Route::view('/keranjang', 'cart.index')
+    ->middleware(['auth', 'role:pembeli,penjual'])
+    ->name('cart.index');
 
 Route::middleware(['auth', 'role:pembeli,penjual'])->prefix('pesan')->name('chats.')->group(function () {
     Route::get('/', [ChatController::class, 'index'])->name('index');

@@ -69,8 +69,7 @@ if ('serviceWorker' in navigator) {
 }
 
 const cartRoot = document.querySelector('[data-header-cart]');
-const cartToggle = document.querySelector('[data-cart-toggle]');
-const cartPanel = document.querySelector('[data-cart-panel]');
+const cartLink = document.querySelector('[data-cart-link]');
 const cartItemsContainer = document.querySelector('[data-cart-items]');
 const cartCountBadge = document.querySelector('[data-cart-count]');
 const cartTotalLabel = document.querySelector('[data-cart-total-label]');
@@ -94,85 +93,96 @@ function saveCart() {
 }
 
 function renderCart() {
-    if (!cartItemsContainer || !cartCountBadge || !cartTotalLabel || !cartEmptyMessage || !cartFooter || !cartSubtotal || !cartToggle) {
+    if (!cartCountBadge || !cartLink) {
         return;
     }
 
-    cartItemsContainer.replaceChildren();
     const itemCount = cartItems.reduce((total, item) => total + item.qty, 0);
     const subtotal = cartItems.reduce((total, item) => total + item.price * item.qty, 0);
 
-    cartItems.forEach((item) => {
-        const row = document.createElement('article');
-        row.className = 'cart-item';
+    if (cartItemsContainer) {
+        cartItemsContainer.replaceChildren();
 
-        const image = document.createElement(item.image ? 'img' : 'span');
-        image.className = 'cart-item-image';
-        if (item.image) {
-            image.src = item.image;
-            image.alt = '';
-            image.loading = 'lazy';
-        } else {
-            image.textContent = '♻';
-            image.setAttribute('aria-hidden', 'true');
-        }
+        cartItems.forEach((item) => {
+            const row = document.createElement('article');
+            row.className = 'cart-item';
 
-        const details = document.createElement('div');
-        details.className = 'cart-item-details';
+            const image = document.createElement(item.image ? 'img' : 'span');
+            image.className = 'cart-item-image';
+            if (item.image) {
+                image.src = item.image;
+                image.alt = '';
+                image.loading = 'lazy';
+            } else {
+                image.textContent = '♻';
+                image.setAttribute('aria-hidden', 'true');
+            }
 
-        const productLink = document.createElement('a');
-        productLink.href = item.url;
-        productLink.textContent = item.name;
+            const details = document.createElement('div');
+            details.className = 'cart-item-details';
 
-        const price = document.createElement('strong');
-        price.textContent = `Rp${(item.price * item.qty).toLocaleString('id-ID')}`;
+            const productLink = document.createElement('a');
+            productLink.href = item.url;
+            productLink.textContent = item.name;
 
-        const quantity = document.createElement('span');
-        quantity.className = 'cart-item-quantity';
-        quantity.textContent = `Jumlah: ${item.qty}`;
+            const price = document.createElement('strong');
+            price.textContent = `Rp${(item.price * item.qty).toLocaleString('id-ID')}`;
 
-        const controls = document.createElement('div');
-        controls.className = 'cart-item-controls';
+            const quantity = document.createElement('span');
+            quantity.className = 'cart-item-quantity';
+            quantity.textContent = `Jumlah: ${item.qty}`;
 
-        const decreaseButton = document.createElement('button');
-        decreaseButton.type = 'button';
-        decreaseButton.dataset.cartAction = 'decrease';
-        decreaseButton.dataset.productId = item.id;
-        decreaseButton.setAttribute('aria-label', `Kurangi ${item.name}`);
-        decreaseButton.textContent = '−';
+            const controls = document.createElement('div');
+            controls.className = 'cart-item-controls';
 
-        const increaseButton = document.createElement('button');
-        increaseButton.type = 'button';
-        increaseButton.dataset.cartAction = 'increase';
-        increaseButton.dataset.productId = item.id;
-        increaseButton.setAttribute('aria-label', `Tambah ${item.name}`);
-        increaseButton.textContent = '+';
+            const decreaseButton = document.createElement('button');
+            decreaseButton.type = 'button';
+            decreaseButton.dataset.cartAction = 'decrease';
+            decreaseButton.dataset.productId = item.id;
+            decreaseButton.setAttribute('aria-label', `Kurangi ${item.name}`);
+            decreaseButton.textContent = '−';
 
-        const removeButton = document.createElement('button');
-        removeButton.type = 'button';
-        removeButton.dataset.cartAction = 'remove';
-        removeButton.dataset.productId = item.id;
-        removeButton.textContent = 'Hapus';
+            const increaseButton = document.createElement('button');
+            increaseButton.type = 'button';
+            increaseButton.dataset.cartAction = 'increase';
+            increaseButton.dataset.productId = item.id;
+            increaseButton.setAttribute('aria-label', `Tambah ${item.name}`);
+            increaseButton.textContent = '+';
 
-        controls.append(decreaseButton, quantity, increaseButton, removeButton);
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.dataset.cartAction = 'remove';
+            removeButton.dataset.productId = item.id;
+            removeButton.textContent = 'Hapus';
 
-        const checkoutLink = document.createElement('a');
-        checkoutLink.className = 'cart-item-checkout';
-        checkoutLink.href = `${item.checkoutUrl}${item.checkoutUrl.includes('?') ? '&' : '?'}qty=${item.qty}`;
-        checkoutLink.textContent = 'Checkout';
+            controls.append(decreaseButton, quantity, increaseButton, removeButton);
 
-        details.append(productLink, price, controls, checkoutLink);
-        row.append(image, details);
-        cartItemsContainer.append(row);
-    });
+            const checkoutLink = document.createElement('a');
+            checkoutLink.className = 'cart-item-checkout';
+            checkoutLink.href = `${item.checkoutUrl}${item.checkoutUrl.includes('?') ? '&' : '?'}qty=${item.qty}`;
+            checkoutLink.textContent = 'Checkout';
+
+            details.append(productLink, price, controls, checkoutLink);
+            row.append(image, details);
+            cartItemsContainer.append(row);
+        });
+    }
 
     cartCountBadge.textContent = itemCount > 99 ? '99+' : String(itemCount);
     cartCountBadge.hidden = itemCount === 0;
-    cartTotalLabel.textContent = `${itemCount.toLocaleString('id-ID')} barang`;
-    cartToggle.setAttribute('aria-label', `Keranjang belanja, ${itemCount} barang`);
-    cartEmptyMessage.hidden = cartItems.length > 0;
-    cartFooter.hidden = cartItems.length === 0;
-    cartSubtotal.textContent = `Rp${subtotal.toLocaleString('id-ID')}`;
+    cartLink.setAttribute('aria-label', `Keranjang belanja, ${itemCount} barang`);
+    if (cartTotalLabel) {
+        cartTotalLabel.textContent = `${itemCount.toLocaleString('id-ID')} barang`;
+    }
+    if (cartEmptyMessage) {
+        cartEmptyMessage.hidden = cartItems.length > 0;
+    }
+    if (cartFooter) {
+        cartFooter.hidden = cartItems.length === 0;
+    }
+    if (cartSubtotal) {
+        cartSubtotal.textContent = `Rp${subtotal.toLocaleString('id-ID')}`;
+    }
 }
 
 if (cartStorageKey) {
@@ -207,23 +217,6 @@ if (cartStorageKey) {
 
     renderCart();
 }
-
-cartToggle?.addEventListener('click', () => {
-    if (!cartPanel) {
-        return;
-    }
-
-    const isExpanded = cartToggle.getAttribute('aria-expanded') === 'true';
-    cartToggle.setAttribute('aria-expanded', String(!isExpanded));
-    cartPanel.hidden = isExpanded;
-});
-
-document.addEventListener('click', (event) => {
-    if (cartRoot && cartPanel && cartToggle && !cartRoot.contains(event.target)) {
-        cartPanel.hidden = true;
-        cartToggle.setAttribute('aria-expanded', 'false');
-    }
-});
 
 document.addEventListener('click', (event) => {
     const addButton = event.target.closest('[data-add-to-cart]');
@@ -311,6 +304,26 @@ const resultCount = document.querySelector('[data-product-result-count]');
 let activeCategory = 'all';
 let budgetOnly = false;
 let searchHistory = [];
+
+document.querySelectorAll('[data-product-image]').forEach((image) => {
+    const showFallback = () => {
+        const fallback = image.parentElement?.querySelector('[data-product-image-fallback]');
+
+        if (!fallback || !image.isConnected) {
+            return;
+        }
+
+        console.warn('Marketplace product image failed to load; showing the category placeholder.', image.currentSrc);
+        image.remove();
+        fallback.hidden = false;
+    };
+
+    image.addEventListener('error', showFallback, { once: true });
+
+    if (image.complete && image.naturalWidth === 0) {
+        showFallback();
+    }
+});
 
 try {
     const storedSearchHistory = JSON.parse(localStorage.getItem(searchHistoryStorageKey) ?? '[]');
@@ -507,35 +520,6 @@ document.addEventListener('click', (event) => {
     }
 });
 
-const notificationToggle = document.querySelector('[data-notification-toggle]');
-const notificationPanel = document.querySelector('[data-notification-panel]');
-
-notificationToggle?.addEventListener('click', () => {
-    if (!notificationPanel) {
-        return;
-    }
-
-    const isExpanded = notificationToggle.getAttribute('aria-expanded') === 'true';
-    notificationToggle.setAttribute('aria-expanded', String(!isExpanded));
-    notificationPanel.hidden = isExpanded;
-});
-
-document.addEventListener('click', (event) => {
-    if (!notificationPanel || event.target.closest('.header-notifications')) {
-        return;
-    }
-
-    notificationPanel.hidden = true;
-    notificationToggle?.setAttribute('aria-expanded', 'false');
-});
-
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && notificationPanel && !notificationPanel.hidden) {
-        notificationPanel.hidden = true;
-        notificationToggle?.setAttribute('aria-expanded', 'false');
-        notificationToggle?.focus();
-    }
-});
 document.querySelector('[data-product-sort]')?.addEventListener('change', (event) => {
     const url = new URL(window.location.href);
     const sort = event.currentTarget.value;
@@ -642,6 +626,15 @@ function appendAssistantMessage(message, type) {
     assistantMessages.append(article);
     article.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+
+assistantInput?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) {
+        return;
+    }
+
+    event.preventDefault();
+    assistantForm?.requestSubmit();
+});
 
 assistantForm?.addEventListener('submit', async (event) => {
     event.preventDefault();

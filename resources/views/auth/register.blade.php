@@ -107,5 +107,4 @@
     @include('auth.partials.google-button', ['label' => 'Daftar dengan Google'])
 
     <p class="auth-switch">Sudah punya akun? <a href="{{ route('login') }}">Masuk</a></p>
-    <p class="auth-switch"><a href="{{ route('admin.login') }}">Masuk sebagai admin</a></p>
 @endsection

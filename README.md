@@ -1,86 +1,241 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Reloop
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Reloop adalah aplikasi marketplace berbasis Laravel untuk jual-beli produk daur ulang dan ramah lingkungan. Aplikasi ini memiliki peran pembeli, penjual, dan admin.
 
-## About Laravel
+## Persyaratan
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Pastikan perangkat sudah memiliki:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.3 atau lebih baru
+- Composer
+- Node.js dan npm
+- MySQL
+- Ekstensi PHP yang dibutuhkan oleh Laravel
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Instalasi
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-
-## Fitur marketplace (workflow lanjutan)
-
-- Role terpisah: `pembeli`, `penjual`, dan `admin`. Registrasi publik selalu membuat role `pembeli`; role `admin` harus ditetapkan secara manual oleh administrator tepercaya.
-- Verifikasi email wajib untuk membuka dashboard dan fitur transaksi. Atur SMTP pada `.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`).
-- Penawaran harga: pembeli dapat menawar dari halaman detail produk; penjual menerima/menolak lewat menu **Penawaran masuk**.
-- Checkout menyimpan nama/telepon penerima, alamat, koordinat, pilihan kurir, dan status pengiriman.
-- Google Maps: isi `GOOGLE_MAPS_API_KEY` dan aktifkan Maps JavaScript API serta Places API di Google Cloud. Batasi key berdasarkan HTTP referrer dan API yang diperlukan.
-- JNE/J&T: pemilihan kurir dan penyimpanan resi tersedia, tetapi **tarif live / pembuatan resi otomatis belum aktif**. Tambahkan kredensial dari akun resmi/aggregator pengiriman ke `SHIPPING_PROVIDER`, `SHIPPING_API_KEY`, dan `SHIPPING_API_BASE_URL`, lalu implementasikan request sesuai dokumentasi provider yang dipilih. Nominal Rp10.000 di checkout masih estimasi sementara, bukan tarif resmi.
-- Pembayaran saat ini simulasi; jangan digunakan untuk transaksi uang sungguhan sebelum mengintegrasikan payment gateway dan webhook terverifikasi.
-
-Setelah mengambil versi ini, jalankan `php artisan migrate`, `php artisan storage:link`, `npm install`, `npm run build`, lalu `php artisan serve`. Konfigurasikan `.env` lokal terlebih dahulu.
-
-### Menjalankan setelah ZIP diekstrak
+Masuk ke folder proyek, lalu jalankan perintah berikut:
 
 ```bash
 composer install
+npm install
+```
+
+Salin konfigurasi lingkungan:
+
+```bash
+cp .env.example .env
+```
+
+Untuk Windows Command Prompt, gunakan:
+
+```bat
 copy .env.example .env
+```
+
+Setelah file `.env` dibuat, hasilkan application key:
+
+```bash
 php artisan key:generate
-# isi DB_* dan MAIL_* di .env
+```
+
+## Konfigurasi Database
+
+Buat database MySQL baru, misalnya `reloop`, lalu sesuaikan bagian berikut pada file `.env`:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=reloop
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Jalankan migrasi dan buat storage link agar file yang diunggah dapat diakses:
+
+```bash
 php artisan migrate
 php artisan storage:link
-npm install
+```
+
+Untuk membangun aset frontend untuk pertama kali:
+
+```bash
 npm run build
+```
+
+## Konfigurasi Akun Admin
+
+Tambahkan email dan password admin pada `.env` sebelum menjalankan seeder admin:
+
+```env
+ADMIN_EMAIL=admin@contoh.com
+ADMIN_PASSWORD=PasswordAdmin123
+```
+
+Password admin minimal 12 karakter.
+
+## Menjalankan Aplikasi
+
+Jalankan aplikasi Laravel:
+
+```bash
 php artisan serve
 ```
 
-Akun pada `DatabaseSeeder` adalah akun demo lokal dengan password `password`; gunakan hanya untuk pengembangan lokal. Jangan seed akun demo tersebut di production. Untuk mencoba demo lokal, jalankan `php artisan db:seed` setelah migration.
+Buka aplikasi melalui browser:
+
+```text
+http://127.0.0.1:8000
+```
+
+Saat pengembangan frontend, jalankan Vite pada terminal lain:
+
+```bash
+npm run dev
+```
+
+Alternatif, jalankan server aplikasi dan Vite sekaligus:
+
+```bash
+composer run dev
+```
+
+## Akun Demo
+
+Untuk mengisi database dengan produk dan akun uji coba, jalankan:
+
+```bash
+php artisan db:seed
+```
+
+Pastikan `ADMIN_EMAIL` dan `ADMIN_PASSWORD` sudah diatur pada `.env`. Akun demo berikut hanya digunakan pada lingkungan lokal:
+
+| Peran | Email | Password |
+|---|---|---|
+| Pembeli | `pembeli@reloop.test` | `password` |
+| Penjual | `penjual@reloop.test` | `password` |
+| Admin | Mengikuti `ADMIN_EMAIL` | Mengikuti `ADMIN_PASSWORD` |
+
+Jangan menjalankan seeder akun demo pada server production.
+
+## Cara Mengakses Fitur
+
+### Halaman Utama
+
+- Buka `/` atau `http://127.0.0.1:8000/` untuk melihat halaman landing.
+- Gunakan menu pendaftaran untuk membuat akun pembeli.
+- Gunakan `/login` untuk masuk sebagai pembeli atau penjual.
+- Akses marketplace dengan masuk terlebih dahulu, kemudian buka `/marketplace`.
+
+### Pembeli
+
+Setelah login dan verifikasi email:
+
+- Marketplace: `/marketplace`
+- Profil: `/profil`
+- Pesanan: `/pembeli/pesanan`
+- Penawaran: `/pembeli/penawaran`
+- Checkout produk: `/pembeli/checkout/{id-produk}`
+- Pesan penjual: tersedia melalui detail produk
+
+Pembeli juga dapat mengajukan permohonan menjadi penjual melalui `/pembeli/jadi-penjual`.
+
+### Penjual
+
+Setelah login dan verifikasi email:
+
+- Dashboard: `/penjual/dashboard`
+- Kelola produk: `/penjual/products`
+- Profil toko: `/penjual/profil-toko`
+- Pesanan masuk: `/penjual/pesanan`
+- Penawaran masuk: `/penjual/penawaran`
+- Dompet penjual: `/penjual/dompet`
+
+Produk dan perubahan profil dapat memerlukan persetujuan atau verifikasi oleh admin sesuai status akun.
+
+### Admin
+
+Masuk melalui halaman khusus admin:
+
+```text
+http://127.0.0.1:8000/admin/login
+```
+
+Fitur admin dapat diakses setelah login menggunakan akun yang terdaftar sebagai admin:
+
+- Dashboard: `/admin/dashboard`
+- Verifikasi penjual: `/admin/verifikasi-penjual`
+- Persetujuan produk: `/admin/persetujuan-produk`
+- Pengelolaan stok: `/admin/stok`
+- Pengelolaan pengguna: `/admin/users`
+- Riwayat aktivitas: `/admin/riwayat`
+- Permintaan penarikan saldo: `/admin/withdrawals`
+
+Halaman setup admin tersedia di `/admin/setup` bila belum ada admin yang dikonfigurasi.
+
+## Konfigurasi Opsional
+
+### Verifikasi Email
+
+Verifikasi email membutuhkan konfigurasi SMTP pada `.env`:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=alamat-email@gmail.com
+MAIL_PASSWORD=app-password-google
+MAIL_FROM_ADDRESS="${MAIL_USERNAME}"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+Gunakan Google App Password, bukan password akun Gmail biasa.
+
+### Google Login
+
+Isi konfigurasi OAuth Google pada `.env` dan gunakan callback berikut pada Google Cloud Console:
+
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
+```
+
+### Google Maps
+
+Aktifkan Maps JavaScript API dan Places API pada Google Cloud, lalu atur:
+
+```env
+GOOGLE_MAPS_API_KEY=
+```
+
+Batasi API key berdasarkan domain aplikasi dan API yang dibutuhkan.
+
+### Pengiriman
+
+Pemilihan kurir dan penyimpanan nomor resi tersedia, tetapi tarif live dan pembuatan resi otomatis belum aktif. Konfigurasi provider dapat diisi pada `.env`:
+
+```env
+SHIPPING_PROVIDER=none
+SHIPPING_API_KEY=
+SHIPPING_API_BASE_URL=
+```
+
+Nominal Rp10.000 pada checkout saat ini merupakan estimasi dan bukan tarif pengiriman resmi.
+
+### Pembayaran
+
+Pembayaran pada aplikasi saat ini merupakan simulasi. Jangan gunakan proses pembayaran ini untuk transaksi uang sungguhan sebelum dihubungkan ke payment gateway beserta webhook yang terverifikasi.
+
+## Perintah Pengembangan
+
+```bash
+php artisan route:list
+php artisan migrate:fresh --seed
+npm run build
+php artisan test
+```
+
+Gunakan `php artisan migrate:fresh --seed` hanya pada environment lokal karena perintah tersebut akan menghapus dan membuat ulang seluruh data database.

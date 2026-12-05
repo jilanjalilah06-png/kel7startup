@@ -33,6 +33,7 @@
         <div class="auth-field">
             <div class="auth-label-row">
                 <label for="password">Password</label>
+                <a class="auth-forgot-link" href="{{ route('password.request') }}">Lupa password?</a>
             </div>
             <div class="auth-password-control">
                 <input
@@ -73,5 +74,4 @@
     @include('auth.partials.google-button', ['label' => 'Lanjutkan dengan Google'])
 
     <p class="auth-switch">Belum punya akun? <a href="{{ route('register') }}">Daftar gratis</a></p>
-    <p class="auth-switch"><a href="{{ route('admin.login') }}">Masuk sebagai admin</a></p>
 @endsection

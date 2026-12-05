@@ -93,8 +93,8 @@ body.auth-page {
     display: grid;
     width: min(100% - 64px, 1100px);
     min-height: min(700px, calc(100vh - 136px));
-    grid-template-columns: minmax(0, 1.05fr) minmax(390px, .95fr);
-    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: clamp(38px, 7vw, 92px);
     margin: 0 auto;
     padding-block: 20px 42px;
@@ -269,7 +269,7 @@ body.auth-page {
 
 .auth-panel {
     width: 100%;
-    max-width: 432px;
+    max-width: none;
     justify-self: center;
     padding: 34px 35px 25px;
     border: 1px solid rgb(36 55 86 / 9%);
@@ -427,6 +427,25 @@ body.auth-page {
     display: flex;
     align-items: center;
     justify-content: space-between;
+}
+
+.auth-forgot-link {
+    color: var(--auth-navy);
+    font-size: 10px;
+    font-weight: 750;
+    text-decoration: underline;
+    text-decoration-color: var(--auth-coral);
+    text-underline-offset: 2px;
+}
+
+.auth-forgot-link:hover {
+    color: var(--auth-coral);
+}
+
+.auth-forgot-link:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid #7485a0;
+    outline-offset: 2px;
 }
 
 .auth-checkbox {

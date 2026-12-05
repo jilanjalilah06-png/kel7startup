@@ -145,18 +145,50 @@ class HomePageTest extends TestCase
             ->assertDontSee('Pasang Reloop');
     }
 
-    public function test_guest_landing_page_links_to_auth_before_marketplace(): void
+    public function test_guest_landing_page_shows_approved_marketplace_products_by_category(): void
     {
         $seller = User::factory()->create(['role' => 'penjual']);
         $product = Product::create([
             'seller_id' => $seller->id,
-            'nama' => 'Lampu pilihan Reloop',
+            'nama' => 'Kursi kayu preloved',
             'harga' => 35000,
+            'stok' => 1,
+            'berat' => 500,
+            'kategori' => 'Furniture',
+            'foto' => 'produk/kursi.jpg',
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+        Product::create([
+            'seller_id' => $seller->id,
+            'nama' => 'Jaket denim klasik',
+            'harga' => 50000,
+            'stok' => 1,
+            'berat' => 500,
+            'kategori' => 'Fashion',
+            'foto' => 'produk/jaket.jpg',
+            'is_active' => true,
+            'approval_status' => 'approved',
+        ]);
+        Product::create([
+            'seller_id' => $seller->id,
+            'nama' => 'Lampu meja vintage',
+            'harga' => 30000,
             'stok' => 1,
             'berat' => 500,
             'kategori' => 'Elektronik',
             'is_active' => true,
             'approval_status' => 'approved',
+        ]);
+        Product::create([
+            'seller_id' => $seller->id,
+            'nama' => 'Produk belum disetujui',
+            'harga' => 10000,
+            'stok' => 1,
+            'berat' => 500,
+            'kategori' => 'Dekorasi',
+            'is_active' => true,
+            'approval_status' => 'pending',
         ]);
 
         $this->get('/')
@@ -173,7 +205,15 @@ class HomePageTest extends TestCase
             ->assertSee('Wujudkan kamar impian')
             ->assertSee('Jelajahi lebih jauh bersama Reloop.')
             ->assertSee('Masuk untuk menjelajah')
-            ->assertSee('Lampu pilihan Reloop')
+            ->assertSee('Kursi kayu preloved')
+            ->assertSee('Jaket denim klasik')
+            ->assertSee('Lampu meja vintage')
+            ->assertSee('landing-trending-rail', false)
+            ->assertSee('data-product-image', false)
+            ->assertSee('data-product-image-fallback', false)
+            ->assertSee('class="market-product-emoji" aria-hidden="true">💡</span>', false)
+            ->assertSee(asset('storage/produk/kursi.jpg'), false)
+            ->assertDontSee('Produk belum disetujui')
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee(route('register'), false)
             ->assertDontSee(route('home'), false)

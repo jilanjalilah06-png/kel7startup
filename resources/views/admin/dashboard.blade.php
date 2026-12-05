@@ -31,7 +31,7 @@
         <article class="admin-review-banner admin-review-banner--navy">
             <div>
                 <span>MENUNGGU MODERASI</span>
-                <h2>Perlu review</h2>
+                <h2>Persetujuan produk</h2>
                 <p>{{ $pendingProducts }} listing · {{ $pendingIdentityVerifications }} identitas seller</p>
             </div>
             <a href="{{ route('admin.product-approvals.index') }}">Buka antrean →</a>
@@ -92,7 +92,7 @@
     <section class="admin-dashboard-panels admin-dashboard-panels--three">
         <article class="admin-data-panel">
             <header>
-                <h2>Pengajuan seller</h2>
+                <h2>Verifikasi identitas seller</h2>
                 <a href="{{ route('admin.seller-verifications.index') }}">Lihat semua</a>
             </header>
             @forelse ($pendingSellers->take(4) as $profile)
