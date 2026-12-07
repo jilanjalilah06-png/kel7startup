@@ -63,10 +63,10 @@ body.auth-page {
 }
 
 .auth-brand-mark {
-    color: var(--auth-coral);
-    font-size: 29px;
-    font-weight: 500;
-    line-height: 1;
+    display: block;
+    width: 56px;
+    height: 52px;
+    object-fit: contain;
 }
 
 .auth-home-link {
@@ -616,7 +616,8 @@ body.auth-page {
     }
 
     .auth-brand-mark {
-        font-size: 26px;
+        width: 48px;
+        height: 44px;
     }
 
     .auth-home-link {

@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="service-worker" content="{{ asset('sw.js') }}">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="icon" href="{{ asset('icons/reloop.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('icons/reloop-192.png') }}" type="image/png">
     <link rel="apple-touch-icon" href="{{ asset('icons/reloop-192.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <title>@yield('title', 'Reloop — Marketplace preloved')</title>
@@ -17,8 +17,7 @@
 <body class="reloop-app {{ request()->routeIs('produk.show') ? 'product-detail-mobile' : '' }}">
     <header class="site-header {{ auth()->check() && !request()->routeIs('landing') ? 'marketplace-site-header' : '' }}">
         <a class="brand" href="{{ auth()->check() ? route('home') : (request()->routeIs('landing') ? route('login') : route('landing')) }}" aria-label="Reloop, ke beranda">
-            <span class="brand-mark" aria-hidden="true">↻</span>
-            <span>RELO<span>O</span>P</span>
+            <img class="brand-mark" src="{{ asset('icons/reloop-512.png') }}" alt="">
         </a>
         @if (request()->routeIs('landing'))
             <div class="landing-header-actions">

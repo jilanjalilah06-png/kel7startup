@@ -165,7 +165,6 @@
                                     <span>{{ $product->stok }} tersedia</span>
                                 </div>
                             </div>
-                            @include('produk.partials.card-actions', ['product' => $product])
                         </article>
                     @endforeach
                 </div>
@@ -220,7 +219,6 @@
                                     <span>{{ $product->stok }} tersedia</span>
                                 </div>
                             </div>
-                            @include('produk.partials.card-actions', ['product' => $product])
                         </article>
                     @endforeach
                 </div>

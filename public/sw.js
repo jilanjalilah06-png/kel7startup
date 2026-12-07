@@ -1,8 +1,7 @@
-const CACHE_NAME = 'reloop-shell-v1';
+const CACHE_NAME = 'reloop-shell-v2';
 const APP_ROOT = new URL('./', self.registration.scope);
 const SHELL_ASSETS = [
     new URL('manifest.webmanifest', self.registration.scope).toString(),
-    new URL('icons/reloop.svg', self.registration.scope).toString(),
     new URL('icons/reloop-192.png', self.registration.scope).toString(),
     new URL('icons/reloop-512.png', self.registration.scope).toString(),
 ];

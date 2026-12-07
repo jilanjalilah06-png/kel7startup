@@ -5,15 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f5f3ec">
     <meta name="description" content="Masuk atau daftar untuk menemukan barang preloved di Reloop.">
-    <link rel="icon" href="{{ asset('icons/reloop.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('icons/reloop-192.png') }}" type="image/png">
     @vite('resources/css/auth.css')
     <title>@yield('title', 'Akun Reloop')</title>
 </head>
 <body class="auth-page">
     <header class="auth-header">
         <a class="auth-brand" href="{{ route('landing') }}" aria-label="Reloop, kembali ke beranda">
-            <span class="auth-brand-mark" aria-hidden="true">↻</span>
-            <span>RELO<span>O</span>P</span>
+            <img class="auth-brand-mark" src="{{ asset('icons/reloop-512.png') }}" alt="">
         </a>
         <a class="auth-home-link" href="{{ route('landing') }}">Kembali ke beranda <span aria-hidden="true">→</span></a>
     </header>

@@ -51,10 +51,13 @@ class HomePageTest extends TestCase
         $response->assertSee(asset('storage/produk/meja-belajar.jpg'), false);
         $response->assertSee('alt="Meja belajar kayu solid"', false);
         $response->assertSee('seller-rating');
-        $response->assertSee('Detail produk');
+        $response->assertDontSee('Detail produk');
+        $response->assertDontSee('data-add-to-cart', false);
+        $response->assertDontSee('Pesan toko');
+        $response->assertDontSee('Checkout');
         $response->assertSee('Belum ada rating');
         $response->assertSee(route('produk.show', Product::query()->first()), false);
-        $response->assertSee(route('pembeli.checkout', Product::query()->first()), false);
+        $response->assertDontSee(route('pembeli.checkout', Product::query()->first()), false);
         $response->assertDontSee('Barang baik segera hadir');
     }
 
@@ -138,10 +141,10 @@ class HomePageTest extends TestCase
             ->assertOk()
             ->assertSee('id="header-product-search"', false)
             ->assertSee('data-header-cart', false)
-            ->assertSee('data-cart-toggle', false)
-            ->assertSee('data-add-to-cart', false)
-            ->assertSee('Pesan toko')
-            ->assertSee('Checkout')
+            ->assertSee('data-cart-link', false)
+            ->assertDontSee('data-add-to-cart', false)
+            ->assertDontSee('Pesan toko')
+            ->assertDontSee('Checkout')
             ->assertDontSee('Pasang Reloop');
     }
 
@@ -276,7 +279,7 @@ class HomePageTest extends TestCase
             ->assertSeeInOrder(['Hai, anak!', 'Barang trending', 'Lampu trending pilihan']);
     }
 
-    public function test_buyer_can_open_checkout_directly_from_a_homepage_product_card(): void
+    public function test_buyer_can_open_checkout_for_a_product(): void
     {
         $buyer = User::factory()->create(['role' => 'pembeli']);
         $seller = User::factory()->create(['role' => 'penjual']);
@@ -392,6 +395,9 @@ class HomePageTest extends TestCase
             ->assertSee('+ Keranjang')
             ->assertSee('Tawar harga')
             ->assertSee('Checkout')
+            ->assertDontSee('product-qty')
+            ->assertDontSee('offer-qty')
+            ->assertSee('type="hidden" name="qty" value="1"', false)
             ->assertSee('Belum ada rating')
             ->assertSee('data-share-product', false)
             ->assertSee('Akun');

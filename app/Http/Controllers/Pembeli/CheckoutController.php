@@ -2,22 +2,33 @@
 
 namespace App\Http\Controllers\Pembeli;
 
+use App\Exceptions\PaymentGatewayException;
+use App\Exceptions\ShippingRateException;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\Order;
 use App\Models\PriceOffer;
 use App\Models\Product;
-use App\Models\Wallet;
+use App\Models\Voucher;
 use App\Models\WalletTransaction;
+use App\Services\BiteshipRateService;
+use App\Services\MidtransSnapService;
+use App\Services\OrderPaymentService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
-    /** Halaman checkout: pilih qty + isi alamat */
-    public function create(Request $request, Product $product)
-    {
+    public function create(
+        Request $request,
+        Product $product,
+        BiteshipRateService $shippingRates,
+        MidtransSnapService $midtrans,
+    ): View {
         abort_unless($product->is_active && $product->approval_status === 'approved', 404);
         abort_if($product->seller_id === auth()->id(), 403, 'Kamu tidak bisa membeli barang milik sendiri.');
         abort_if($product->stok < 1, 422, 'Stok barang sedang habis.');
@@ -31,39 +42,137 @@ class CheckoutController extends Controller
 
         $qty = $offer ? $offer->qty : max(1, min((int) $request->query('qty', 1), $product->stok));
         abort_if($qty > $product->stok, 422, 'Stok tidak cukup untuk jumlah pada penawaran ini.');
-        $hargaSatuan = $offer ? (float) $offer->harga_tawar : (float) $product->harga;
-        $ongkir = 10000; // estimasi sementara; tarif live menunggu kredensial API kurir
+        $hargaSatuan = (float) round($offer ? (float) $offer->harga_tawar : (float) $product->harga);
+        $subtotal = $hargaSatuan * $qty;
+        $addresses = $request->user()->addresses()->orderByDesc('is_default')->latest('id')->get();
+        $selectedAddress = null;
 
-        return view('pembeli.checkout', compact('product', 'qty', 'ongkir', 'offer', 'hargaSatuan'));
+        if ($request->filled('address_id')) {
+            $selectedAddress = $request->user()->addresses()->findOrFail($request->integer('address_id'));
+        } else {
+            $selectedAddress = $addresses->firstWhere('is_default', true) ?? $addresses->first();
+        }
+
+        $rates = [];
+        $shippingError = null;
+        if ($selectedAddress) {
+            try {
+                $rates = $shippingRates->rates($product, $selectedAddress, $hargaSatuan, $qty);
+            } catch (ShippingRateException $exception) {
+                $shippingError = $exception->getMessage();
+            }
+        }
+
+        $voucherCode = mb_strtoupper(trim((string) $request->query('voucher_code', '')));
+        $voucher = null;
+        $discount = 0.0;
+        $voucherError = null;
+
+        if ($voucherCode !== '') {
+            $voucher = Voucher::query()->where('code', $voucherCode)->first();
+            if (! $voucher || ! $voucher->isAvailableFor($subtotal)) {
+                $voucher = null;
+                $voucherError = 'Kode voucher tidak valid, belum aktif, sudah habis, atau belum memenuhi minimum belanja.';
+            } else {
+                $discount = $voucher->discountFor($subtotal);
+            }
+        }
+
+        $selectedRateChoice = old('shipping_choice', $request->query('shipping_choice'));
+        $selectedRate = collect($rates)->first(
+            fn (array $rate): bool => $selectedRateChoice === $rate['company'].'|'.$rate['service_code'],
+        ) ?? ($rates[0] ?? null);
+        $selectedRateChoice = $selectedRate
+            ? $selectedRate['company'].'|'.$selectedRate['service_code']
+            : null;
+        $ongkir = $selectedRate['price'] ?? 0;
+        $total = $subtotal - $discount + $ongkir;
+
+        return view('pembeli.checkout', compact(
+            'product',
+            'qty',
+            'offer',
+            'hargaSatuan',
+            'subtotal',
+            'addresses',
+            'selectedAddress',
+            'rates',
+            'selectedRate',
+            'selectedRateChoice',
+            'shippingError',
+            'voucherCode',
+            'voucher',
+            'voucherError',
+            'discount',
+            'ongkir',
+            'total',
+            'midtrans',
+        ));
     }
 
-    /** Simpan order (status: unpaid) + RESERVASI stok */
-    public function store(Request $request, Product $product)
-    {
+    public function store(
+        Request $request,
+        Product $product,
+        BiteshipRateService $shippingRates,
+        MidtransSnapService $midtrans,
+        OrderPaymentService $orderPayments,
+    ): RedirectResponse {
         abort_unless($product->is_active && $product->approval_status === 'approved', 404);
         abort_if($product->seller_id === auth()->id(), 403, 'Kamu tidak bisa membeli barang milik sendiri.');
 
         $data = $request->validate([
             'qty' => "required|integer|min:1|max:{$product->stok}",
             'offer_id' => 'nullable|integer',
-            'nama_penerima' => 'required|string|max:120',
-            'telepon_penerima' => 'required|string|max:30',
-            'alamat_kirim' => 'required|string|min:10',
-            'latitude_kirim' => 'nullable|numeric|between:-90,90',
-            'longitude_kirim' => 'nullable|numeric|between:-180,180',
-            'kurir' => 'required|in:JNE,J&T',
-            'layanan_kurir' => 'nullable|string|max:80',
+            'address_id' => 'required|integer',
+            'shipping_choice' => 'required|string|max:120',
+            'voucher_code' => 'nullable|string|max:40',
+            'payment_method' => 'required|in:midtrans',
         ]);
 
-        // DB::transaction = jika ada satu langkah gagal,
-        // SEMUA langkah dibatalkan (rollback). Data tidak setengah jadi.
-        $order = DB::transaction(function () use ($data, $product) {
-            // lockForUpdate = kunci baris produk agar 2 pembeli
-            // tidak bisa membeli stok yang sama bersamaan
+        if (! $midtrans->isConfigured()) {
+            return back()->withInput()->withErrors([
+                'payment_method' => 'Midtrans belum dikonfigurasi. Hubungi admin sebelum membuat pesanan.',
+            ]);
+        }
+
+        $address = $request->user()->addresses()->findOrFail($data['address_id']);
+        $offer = null;
+        if (! empty($data['offer_id'])) {
+            $offer = PriceOffer::query()
+                ->whereKey($data['offer_id'])
+                ->where('buyer_id', $request->user()->id)
+                ->where('product_id', $product->id)
+                ->where('status', 'diterima')
+                ->firstOrFail();
+        }
+
+        $hargaSatuan = (float) round($offer ? (float) $offer->harga_tawar : (float) $product->harga);
+
+        try {
+            $rates = $shippingRates->rates($product, $address, $hargaSatuan, (int) $data['qty']);
+        } catch (ShippingRateException $exception) {
+            return back()->withInput()->withErrors(['shipping' => $exception->getMessage()]);
+        }
+
+        $rateChoice = explode('|', $data['shipping_choice'], 2);
+        $selectedRate = count($rateChoice) === 2
+            ? collect($rates)->first(
+                fn (array $rate): bool => $rate['company'] === $rateChoice[0]
+                    && $rate['service_code'] === $rateChoice[1],
+            )
+            : null;
+
+        if (! $selectedRate) {
+            return back()->withInput()->withErrors([
+                'shipping' => 'Opsi pengiriman sudah berubah. Pilih tarif terbaru sebelum melanjutkan.',
+            ]);
+        }
+
+        $order = DB::transaction(function () use ($data, $product, $address, $selectedRate, $request) {
             $product = Product::lockForUpdate()->findOrFail($product->id);
 
             if ($product->stok < $data['qty']) {
-                abort(400, 'Stok tidak cukup.');
+                abort(422, 'Stok tidak cukup.');
             }
 
             $offer = null;
@@ -74,22 +183,57 @@ class CheckoutController extends Controller
                     abort(422, 'Jumlah barang tidak sesuai dengan penawaran yang diterima.');
                 }
             }
-            $hargaSatuan = $offer ? (float) $offer->harga_tawar : (float) $product->harga;
+
+            $hargaSatuan = (float) round($offer ? (float) $offer->harga_tawar : (float) $product->harga);
             $subtotal = $hargaSatuan * $data['qty'];
-            $ongkir = 10000; // placeholder estimasi, bukan tarif real-time
+            $discount = 0.0;
+            $voucher = null;
+
+            if (filled($data['voucher_code'] ?? null)) {
+                $voucher = Voucher::query()
+                    ->where('code', mb_strtoupper(trim($data['voucher_code'])))
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $voucher || ! $voucher->isAvailableFor($subtotal)) {
+                    throw ValidationException::withMessages([
+                        'voucher_code' => 'Voucher tidak valid atau tidak lagi tersedia.',
+                    ]);
+                }
+
+                $discount = $voucher->discountFor($subtotal);
+                $voucher->increment('used_count');
+            }
+
+            $ongkir = (int) $selectedRate['price'];
+            $kodeOrder = 'RLP-'.strtoupper(Str::random(8));
+            $alamatSnapshot = implode(', ', array_filter([
+                $address->alamat,
+                $address->kota,
+                $address->provinsi,
+                $address->kode_pos,
+            ]));
 
             $order = Order::create([
-                'kode_order' => 'RLP-'.strtoupper(Str::random(8)),
-                'buyer_id' => auth()->id(),
-                'total' => $subtotal + $ongkir,
+                'kode_order' => $kodeOrder,
+                'buyer_id' => $request->user()->id,
+                'user_address_id' => $address->id,
+                'subtotal' => $subtotal,
+                'diskon' => $discount,
+                'voucher_id' => $voucher?->id,
+                'voucher_code' => $voucher?->code,
+                'total' => max(0, $subtotal + $ongkir - $discount),
                 'ongkir' => $ongkir,
-                'alamat_kirim' => $data['alamat_kirim'],
-                'nama_penerima' => $data['nama_penerima'],
-                'telepon_penerima' => $data['telepon_penerima'],
-                'latitude_kirim' => $data['latitude_kirim'] ?? null,
-                'longitude_kirim' => $data['longitude_kirim'] ?? null,
-                'kurir' => $data['kurir'],
-                'layanan_kurir' => $data['layanan_kurir'] ?? null,
+                'alamat_kirim' => $alamatSnapshot,
+                'nama_penerima' => $address->nama_penerima,
+                'telepon_penerima' => $address->telepon_penerima,
+                'latitude_kirim' => $address->latitude,
+                'longitude_kirim' => $address->longitude,
+                'kurir' => $selectedRate['company'],
+                'layanan_kurir' => mb_substr($selectedRate['service_name'], 0, 80),
+                'shipping_provider' => 'biteship',
+                'payment_gateway' => 'midtrans',
+                'payment_reference' => $kodeOrder,
                 'status' => Order::STATUS_UNPAID,
             ]);
 
@@ -104,25 +248,39 @@ class CheckoutController extends Controller
                 $offer->update(['status' => 'digunakan']);
             }
 
-            // Stok langsung dikurangi = RESERVASI.
-            // Jika dibatalkan, stok dikembalikan.
             $product->decrement('stok', $data['qty']);
 
             return $order;
         });
 
+        try {
+            $transaction = $midtrans->createTransaction($order);
+        } catch (PaymentGatewayException $exception) {
+            $orderPayments->cancelUnpaid($order);
+
+            return redirect()->route('pembeli.checkout', array_filter([
+                'product' => $product,
+                'address_id' => $address->id,
+                'voucher_code' => $data['voucher_code'] ?? null,
+            ]))->withInput()->withErrors(['payment_method' => $exception->getMessage()]);
+        }
+
+        $order->update([
+            'midtrans_snap_token' => $transaction['token'],
+            'midtrans_redirect_url' => $transaction['redirect_url'],
+        ]);
+
         AdminActivityLog::record(
             action: 'order_created',
             subjectType: 'order',
             subjectId: $order->id,
-            description: auth()->user()->name." membuat pesanan {$order->kode_order}.",
+            description: $request->user()->name." membuat pesanan {$order->kode_order}.",
         );
 
         return redirect()->route('pembeli.bayar', $order);
     }
 
-    /** Daftar pesanan saya */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $filters = $request->validate([
             'status' => ['nullable', 'in:unpaid,paid,shipped,completed'],
@@ -145,8 +303,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    /** Halaman pembayaran (SIMULASI — nanti diganti Midtrans/Xendit) */
-    public function pay(Order $order)
+    public function pay(Order $order): View
     {
         abort_unless($order->buyer_id === auth()->id(), 403);
         $order->load('items.product');
@@ -154,64 +311,24 @@ class CheckoutController extends Controller
         return view('pembeli.bayar', compact('order'));
     }
 
-    /**
-     * Simulasi pembayaran sukses.
-     * Di produksi: ini adalah WEBHOOK dari payment gateway.
-     */
-    public function processPayment(Order $order)
-    {
+    public function cancel(
+        Order $order,
+        MidtransSnapService $midtrans,
+        OrderPaymentService $orderPayments,
+    ): RedirectResponse {
         abort_unless($order->buyer_id === auth()->id(), 403);
-        abort_unless($order->status === Order::STATUS_UNPAID, 422, 'Pesanan tidak bisa dibayar.');
+        abort_unless($order->status === Order::STATUS_UNPAID, 422, 'Pesanan tidak bisa dibatalkan.');
 
-        DB::transaction(function () use ($order) {
-            $order->update([
-                'status' => Order::STATUS_PAID,
-                'paid_at' => now(),
-            ]);
-
-            foreach ($order->items as $item) {
-                $subtotal = $item->harga * $item->qty;
-                $komisi = $subtotal * 0.05; // komisi platform 5%
-                $sellerGet = $subtotal - $komisi;
-
-                // Dompet penjual dibuat jika belum ada
-                $wallet = Wallet::firstOrCreate(['user_id' => $item->seller_id]);
-
-                // Dana MASIH DITAHAN (escrow), belum bisa ditarik
-                $wallet->increment('saldo_pending', $sellerGet);
-
-                WalletTransaction::create([
-                    'wallet_id' => $wallet->id,
-                    'order_id' => $order->id,
-                    'tipe' => 'sale_hold',
-                    'nominal' => $sellerGet,
-                    'keterangan' => 'Escrow order '.$order->kode_order.' (komisi 5% dipotong)',
-                ]);
+        if ($order->midtrans_snap_token) {
+            try {
+                $midtrans->cancelTransaction($order);
+            } catch (PaymentGatewayException $exception) {
+                return back()->with('error', $exception->getMessage());
             }
-        });
-        AdminActivityLog::record(
-            action: 'order_paid',
-            subjectType: 'order',
-            subjectId: $order->id,
-            description: auth()->user()->name." melakukan pembayaran pesanan {$order->kode_order}.",
-        );
+        }
 
-        return redirect()->route('pembeli.pesanan')
-            ->with('success', 'Pembayaran berhasil! Penjual akan mengemas pesananmu.');
-    }
+        abort_unless($orderPayments->cancelUnpaid($order), 422, 'Pesanan tidak bisa dibatalkan.');
 
-    /** Batalkan order unpaid → stok dikembalikan */
-    public function cancel(Order $order)
-    {
-        abort_unless($order->buyer_id === auth()->id(), 403);
-        abort_unless($order->status === Order::STATUS_UNPAID, 422);
-
-        DB::transaction(function () use ($order) {
-            $order->update(['status' => Order::STATUS_CANCELLED]);
-            foreach ($order->items as $item) {
-                Product::find($item->product_id)->increment('stok', $item->qty);
-            }
-        });
         AdminActivityLog::record(
             action: 'order_cancelled',
             subjectType: 'order',
@@ -222,8 +339,7 @@ class CheckoutController extends Controller
         return back()->with('success', 'Pesanan dibatalkan, stok dikembalikan.');
     }
 
-    /** Barang diterima → escrow DILEPAS ke saldo penjual */
-    public function confirm(Order $order)
+    public function confirm(Order $order): RedirectResponse
     {
         abort_unless($order->buyer_id === auth()->id(), 403);
         abort_unless($order->status === Order::STATUS_SHIPPED, 422, 'Pesanan belum dikirim.');

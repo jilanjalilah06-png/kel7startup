@@ -4,14 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#102b57">
+    <link rel="icon" href="{{ asset('icons/reloop-192.png') }}" type="image/png">
     <title>@yield('title', 'Console Admin — Reloop')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="admin-console-body">
     <aside class="admin-console-sidebar" aria-label="Navigasi admin">
         <a class="admin-console-brand brand" href="{{ route('admin.dashboard') }}" aria-label="Reloop Console Admin">
-            <span class="brand-mark admin-console-brand-mark" aria-hidden="true">↻</span>
-            <span>RELO<span>O</span>P</span>
+            <img class="brand-mark admin-console-brand-mark" src="{{ asset('icons/reloop-512.png') }}" alt="">
         </a>
 
         <nav class="admin-console-nav">
@@ -31,6 +31,9 @@
             </a>
             <a href="{{ route('admin.withdrawals') }}" class="{{ request()->routeIs('admin.withdrawals') ? 'is-active' : '' }}">
                 <span aria-hidden="true">▱</span><strong>Transaksi</strong>
+            </a>
+            <a href="{{ route('admin.vouchers.index') }}" class="{{ request()->routeIs('admin.vouchers.*') ? 'is-active' : '' }}">
+                <span aria-hidden="true">%</span><strong>Voucher</strong>
             </a>
             <a href="{{ route('admin.stok') }}" class="{{ request()->routeIs('admin.stok') ? 'is-active' : '' }}">
                 <span aria-hidden="true">◇</span><strong>Konten &amp; Kategori</strong>

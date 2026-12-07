@@ -77,17 +77,6 @@
                     <span>▣ COD</span>
                 </div>
 
-                @auth
-                    @if (in_array(auth()->user()->role, ['pembeli', 'penjual'], true)
-                        && $product->seller_id !== auth()->id()
-                        && $product->stok > 0
-                        && auth()->user()->hasVerifiedEmail())
-                        <button class="product-detail-negotiate" type="button" data-toggle-offer aria-expanded="false">
-                            <span aria-hidden="true">☍</span> Tawar harga lewat chat
-                        </button>
-                    @endif
-                @endauth
-
                 <div class="product-seller-card">
                     <span class="product-seller-avatar" aria-hidden="true">{{ mb_substr($sellerName, 0, 1) }}</span>
                     <span class="product-seller-copy">
@@ -116,21 +105,19 @@
                             </form>
                             @if ($product->stok > 0)
                                 <button class="product-action-cart" type="button" data-add-to-cart>+ Keranjang</button>
-                                @if (auth()->user()->hasVerifiedEmail())
-                                    <button class="product-action-offer" type="button" data-toggle-offer aria-expanded="false">Tawar harga</button>
-                                @endif
-                                <form action="{{ route('pembeli.checkout', $product) }}" method="GET" class="product-action-buy-form">
-                                    <label class="sr-only" for="product-qty">Jumlah barang</label>
-                                    <input type="hidden" name="qty" value="1">
-                                    <button class="product-action-buy" type="submit">Beli sekarang</button>
-                                </form>
+                                <div class="product-purchase-buttons {{ auth()->user()->hasVerifiedEmail() ? 'has-offer' : '' }}">
+                                    <form id="product-checkout-form" action="{{ route('pembeli.checkout', $product) }}" method="GET" class="product-action-buy-form">
+                                        <input type="hidden" name="qty" value="1">
+                                        <button class="product-action-buy" type="submit">Checkout</button>
+                                    </form>
+                                    @if (auth()->user()->hasVerifiedEmail())
+                                        <button class="product-action-offer" type="button" data-toggle-offer aria-expanded="false">Tawar harga</button>
+                                    @endif
+                                </div>
                             @else
                                 <p class="product-sold-out">Stok barang sedang habis.</p>
                             @endif
                         </div>
-                        @if ($product->stok > 0 && auth()->user()->hasVerifiedEmail())
-                            <button class="product-mobile-offer" type="button" data-toggle-offer aria-expanded="false">Tawar harga</button>
-                        @endif
                         <p class="cart-action-message" data-cart-action-message role="status" hidden></p>
 
                         @if ($product->stok > 0 && auth()->user()->hasVerifiedEmail())
@@ -139,14 +126,10 @@
                                 <p>Penjual akan memberi tahu jika tawaranmu diterima.</p>
                                 <form method="POST" action="{{ route('pembeli.penawaran.store', $product) }}" class="product-offer-form">
                                     @csrf
+                                    <input type="hidden" name="qty" value="1">
                                     <label for="offer-price">Harga tawaran (Rp)</label>
                                     <input id="offer-price" type="number" name="harga_tawar" min="1000" max="{{ max(999, (int) $product->harga - 1) }}" step="500" value="{{ old('harga_tawar', max(1000, (int) ($product->harga * .9))) }}" required>
                                     @error('harga_tawar')
-                                        <span class="product-field-error">{{ $message }}</span>
-                                    @enderror
-                                    <label for="offer-qty">Jumlah</label>
-                                    <input id="offer-qty" type="number" name="qty" min="1" max="{{ $product->stok }}" value="{{ old('qty', 1) }}" required>
-                                    @error('qty')
                                         <span class="product-field-error">{{ $message }}</span>
                                     @enderror
                                     <label for="offer-message">Pesan untuk penjual (opsional)</label>
@@ -158,7 +141,7 @@
                                 </form>
                             </section>
                         @elseif ($product->stok > 0)
-                            <p class="product-owner-note">Untuk membeli atau menawar, lengkapi verifikasi email di <a href="{{ route('profile') }}#account-completion">profil akunmu</a>.</p>
+                            <p class="product-owner-note">Verifikasi email diperlukan untuk menawar dan menyelesaikan pesanan. Rincian checkout tetap bisa kamu lihat lebih dulu. <a href="{{ route('profile') }}#account-completion">Verifikasi di profil akunmu</a>.</p>
                         @endif
                     @elseif ($product->seller_id === auth()->id())
                         <a class="product-owner-note" href="{{ route('penjual.products.edit', $product) }}">Ini produk tokomu. Kelola produk <span aria-hidden="true">→</span></a>

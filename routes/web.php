@@ -7,13 +7,16 @@ use App\Http\Controllers\Admin\AdminProductApprovalController;
 use App\Http\Controllers\Admin\AdminSellerVerificationController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminWithdrawalController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\Pembeli\BecomeSellerController;
 use App\Http\Controllers\Pembeli\CheckoutController;
 use App\Http\Controllers\Pembeli\PriceOfferController as BuyerPriceOfferController;
 use App\Http\Controllers\Pembeli\SellerRatingController;
+use App\Http\Controllers\Pembeli\UserAddressController;
 use App\Http\Controllers\Penjual\PriceOfferController as SellerPriceOfferController;
 use App\Http\Controllers\Penjual\ProductController;
 use App\Http\Controllers\Penjual\SellerDashboardController;
@@ -24,6 +27,7 @@ use App\Http\Controllers\Penjual\SellerWalletController;
 use App\Http\Controllers\ProfileController;
 use App\Models\User;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +42,9 @@ Route::post('/assistant/respond', [AssistantController::class, 'respond'])
     ->name('assistant.respond');
 Route::view('/pilih-lokasi', 'lokasi.pilih');
 Route::view('/notifikasi', 'notifications.index')->name('notifications.index');
+Route::post('/webhooks/midtrans', MidtransWebhookController::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
+    ->name('midtrans.webhook');
 
 Route::middleware('auth')->group(function () {
     Route::get('/marketplace', [HomeController::class, 'index'])->name('home');
@@ -81,18 +88,25 @@ Route::get('/dashboard', function (Request $request) {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // ===================== PEMBELI =====================
+Route::middleware(['auth', 'role:pembeli,penjual'])
+    ->prefix('pembeli')->name('pembeli.')->group(function () {
+        Route::get('/checkout/{product}', [CheckoutController::class, 'create'])->name('checkout');
+    });
+
 Route::middleware(['auth', 'verified', 'role:pembeli,penjual'])
     ->prefix('pembeli')->name('pembeli.')->group(function () {
 
-        Route::get('/checkout/{product}', [CheckoutController::class, 'create'])->name('checkout');
         Route::post('/checkout/{product}', [CheckoutController::class, 'store'])->name('checkout.store');
+        Route::post('/checkout/{product}/alamat', [UserAddressController::class, 'store'])->name('alamat.store');
+        Route::put('/checkout/{product}/alamat/{address}', [UserAddressController::class, 'update'])->name('alamat.update');
+        Route::delete('/checkout/{product}/alamat/{address}', [UserAddressController::class, 'destroy'])->name('alamat.destroy');
+        Route::patch('/checkout/{product}/alamat/{address}/default', [UserAddressController::class, 'setDefault'])->name('alamat.default');
         Route::get('/pesanan', [CheckoutController::class, 'index'])->name('pesanan');
         Route::post('/pesanan/{order}/rating-toko', [SellerRatingController::class, 'store'])->name('seller-ratings.store');
         Route::get('/penawaran', [BuyerPriceOfferController::class, 'index'])->name('penawaran');
         Route::post('/produk/{product}/penawaran', [BuyerPriceOfferController::class, 'store'])->name('penawaran.store');
         Route::post('/penawaran/{offer}/batal', [BuyerPriceOfferController::class, 'cancel'])->name('penawaran.cancel');
         Route::get('/pesanan/{order}/bayar', [CheckoutController::class, 'pay'])->name('bayar');
-        Route::post('/pesanan/{order}/bayar', [CheckoutController::class, 'processPayment'])->name('bayar.proses');
         Route::post('/pesanan/{order}/batal', [CheckoutController::class, 'cancel'])->name('batal');
         Route::post('/pesanan/{order}/diterima', [CheckoutController::class, 'confirm'])->name('diterima');
     });
@@ -148,6 +162,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/withdrawals', [AdminWithdrawalController::class, 'index'])->name('withdrawals');
         Route::post('/withdrawals/{withdrawal}/approve', [AdminWithdrawalController::class, 'approve'])->name('withdrawals.approve');
         Route::post('/withdrawals/{withdrawal}/reject', [AdminWithdrawalController::class, 'reject'])->name('withdrawals.reject');
+        Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
+        Route::post('/vouchers', [VoucherController::class, 'store'])->name('vouchers.store');
+        Route::put('/vouchers/{voucher}', [VoucherController::class, 'update'])->name('vouchers.update');
+        Route::delete('/vouchers/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
     });
 
 // Verifikasi email wajib sebelum fitur transaksi/dashboard dapat digunakan.

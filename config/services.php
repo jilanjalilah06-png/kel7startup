@@ -39,11 +39,16 @@ return [
         'key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
-    // API ongkir JNE/J&T harus melalui akun resmi atau aggregator yang dipilih.
     'shipping' => [
-        'provider' => env('SHIPPING_PROVIDER', 'none'),
+        'provider' => env('SHIPPING_PROVIDER', 'biteship'),
         'api_key' => env('SHIPPING_API_KEY'),
-        'base_url' => env('SHIPPING_API_BASE_URL'),
+        'base_url' => env('SHIPPING_API_BASE_URL', 'https://api.biteship.com'),
+        'couriers' => env('BITESHIP_COURIERS', 'jne,jnt,sicepat'),
+    ],
+
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
     'google' => [
